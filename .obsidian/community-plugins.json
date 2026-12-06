@@ -33,5 +33,6 @@
   "smart-connections",
   "obsidian-excel-to-markdown-table",
   "sheet-plus",
-  "terminal"
+  "terminal",
+  "obsidian-local-rest-api"
 ]

@@ -23,7 +23,8 @@ Your job: keep notes consistent, and **propose honest connections the user hasn'
 | `logs/Decision log.md` | Decisions about how the system works, and what's still open on purpose. Check it before suggesting a change. |
 | `notes/` | One note per thing worth keeping. Filename: `{Subject} - {Descriptive Title}.md` |
 | `concepts/` | Kind-1 mechanism atoms. Create one only when **2+ notes** share it. |
-| `resources/templates/dendrite.md` | The one note template. |
+| `resources/templates/dendrite.md` | The full note template: something studied, or an insight. |
+| `resources/templates/nugget.md` | The short note template: one small fact picked up by chance. Always short and simple. |
 | `logs/Linking log.md` | How the linking algorithm got here and what changed when, for following up. |
 | `resources/templates/node.md` | A page for a third thing notes meet through (`[[free time]]`, `[[1600s]]`), listing notes by role. Only once 2+ notes name it. |
 | `scripts/bond_leads.py` | Ranked bond leads for a bond pass, from `scripts/flowlink.py` (the linking algorithm's core, copied from curiosity-lab's skill). Prints only; never writes a note. Tests: `cd scripts && python3 -m unittest`. |
@@ -32,15 +33,14 @@ Era, people, place and thread pages (`[[1600s]]`, `[[Julius Caesar]]`) are **not
 
 ## 📝 Note format
 
-Every note uses the `dendrite` template. Frontmatter order is strict:
+A note uses the `dendrite` template (full note) or the `nugget` template (see "Nuggets" below). Frontmatter order is strict, and every property is optional beyond `stage` and `category`: fill in only what honestly applies.
 
 ```yaml
 ---
-stage: log                 # log | concept | hub | general
+stage: log                 # log | nugget | concept | hub | general
 category: french           # the subject, lowercase
 date: 2026-09-17
-source: French class       # book, course, video, conversation…
-range: "Unit 4, p.52–55"   # the range the user studied
+source: "[French class](https://example.com)"   # "[title](url)", always in quotes (bare [..] breaks the YAML). No link: plain text, e.g. "French class"
 year: -44                  # when the content happened, sortable: 1665, -44, 1600s, 17th century (the date index)
 era: "[[Ancient Rome]]"    # link: when the content happened
 people: ["[[Julius Caesar]]"]
@@ -64,12 +64,26 @@ Sections, in this order, always:
 3. `## 🤔 The Question`: *why* questions, each as `**Q#:** Why …?` matching its [[Question log]] ID
 4. `## 🧵 Where the Thread Led`
 5. `## 🔗 Bonds`
-6. `## 💭 Reflection: {Descriptive Subtitle}`. The subtitle always names the takeaway. Never plain "Thoughts".
+6. `## 💭 Takeaway: {Descriptive Subtitle}`. The subtitle always names the takeaway. Never plain "Thoughts".
+7. `## 🪞 Reflection` (optional): longer raw thinking, when there is more to say than the takeaway. Omit it when unused.
+
+**Takeaway (the user's 느낀 점, what they felt and what stayed) is always present, in every note, whatever the input** (short or long, impactful or small). It is the user's own words and is never edited or added to by an agent. "Organize, don't add" applies to the input sections only, not here. It is a different thing from the Key Takeaway callout at the top, which is the one-line summary of the input. (Notes filed before 2026-11-11 may still say `Reflection:` where the Takeaway now goes. Same section, left as written.)
+
+### Nuggets
+
+A **nugget** is one small, new fact the user picks up by chance (e.g. what a 다바왈라 is, heard in a travel video), not something they sat down to study. It uses `resources/templates/nugget.md`, `stage: nugget`, and stays **short and simple, always**:
+- Only two sections: `## 📥 Main input` (the fact, 1–3 lines, nothing the user didn't see or hear) and `## 💭 Takeaway` (always; any length, but if it grows long the nugget has outgrown itself). No Reflection section on a nugget.
+- No Key Takeaway, Question, Thread or Bonds sections, and no Meets-this-note footer (the auto *🧭 Linked by the algorithm* block that `bond_leads.py --write` appends is fine: it is regenerated, never hand-edited).
+- **Nugget properties:** `stage`, `category`, `date`, `source`, `place`, `threads`, `keywords`, `bonded`. No `range`, `year`, `era`, `people` or `concepts` on a nugget. Fill `place` and `threads` only where they apply: that is how a nugget bonds.
+- **`keywords`:** up to **3** short words for finding the nugget again. One or two is fine; never pad to three. Keywords are topics for search, not bond evidence: a shared keyword alone is not a bond (LINKING.md quality bar), and `bond_leads.py` does not read it.
+- **Promote to a full note** (switch to the `dendrite` template and add its sections) when it bonds with 2+ other subjects, or the user studies it further. Keep the same file.
+- A nugget needs no [[Question log]] or [[Connection log]] row, and no [[Study log]] row (nothing was studied). It does take part in the bond pass through its properties; bonds are written by hand only once it is promoted.
+- Study-log views should leave nuggets out (`WHERE stage != "nugget"`): "what I studied" must keep meaning that.
 
 ## 📥 Logging input (user's rules, these take priority)
 
 - **Input comes in any form:** text, pictures or files. Read all of it.
-- **The user picks the range** they studied (from where to where). Log only that range. Ignore anything in the picture or file that's outside it.
+- **The user picks the range** they studied (from where to where). Log only that range. Ignore anything in the picture or file that's outside it. (There is no `range` property since 2026-11-11; if the range matters, say it in the Main input or What I Studied.)
 - **Organize, don't add.** Don't exaggerate, overwork, or add information beyond what they studied. No extra explanations, background, examples or outside research in the note. If a section has nothing from the studied range, leave it empty.
 - **Save new guidelines here.** When the user gives a rule like this for how to work, add it to this file.
 
@@ -96,7 +110,8 @@ Sections, in this order, always:
 
 ## ✍️ Writing rules
 
-- **The user's words are the record.** When they tell you about something they studied in chat, write the note for them. Put *their* thinking in 💭 Reflection with the wording lightly cleaned but their framing kept, including any Korean terms. Don't over-formalize.
+- **The user's words are the record.** When they tell you about something they studied in chat, write the note for them. Put *their* thinking in 💭 Takeaway (and 🪞 Reflection if they say more) with the wording lightly cleaned but their framing kept. Don't over-formalize.
+- **Language: English by default.** Notes, logs and drafts are written in English. If the user types Korean, write it in English, except proper nouns (고유명사: names of people, places, things, titles, e.g. the Korean YouTuber 곽튜브), which stay in their own language. The user writes proper nouns in each one's own language, so keep them as typed. A word from a third language (e.g. Hindi *dabbawala*) is written in its English spelling, not as a Korean transliteration.
 - **Never make the user categorize or tidy.** They talk; you structure.
 - **Facts must be correct.** Study notes are for learning. Verify dates and claims. If the user's memory of a fact is off, gently note the correction in the note, as the README does for pointillism being about 200 years after calculus. The corrected version is often the more interesting connection.
 - **The Question may be empty**, but always ask about it or look for it. It's the doorway to connections.

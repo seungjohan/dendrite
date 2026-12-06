@@ -2,8 +2,7 @@
 stage: log
 category: 
 date: {{date}}
-source: 
-range: 
+source: "[title](url)"
 year: 
 era: 
 people: []
@@ -42,8 +41,12 @@ Format: **Q#:** Why …? (same ID as in [[Question log]]). Leave blank if nothin
 Kinds: led to · common cause · complement · competition · same mechanism · same thread · the dig · other -->
 
 
-## 💭 Reflection: 
-<!-- Your own raw thinking. First person, any length. -->
+## 💭 Takeaway: 
+<!-- Your own words: what you felt, what stayed. First person, any length. Always present. The subtitle names the takeaway. -->
+
+
+## 🪞 Reflection
+<!-- Optional. Longer raw thinking, when there is more to say than the takeaway. Delete the section if unused. -->
 
 
 #### 🧭 Linked by the algorithm

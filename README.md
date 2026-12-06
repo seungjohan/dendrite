@@ -86,8 +86,11 @@ Every note has the same sections, whatever the subject:
 | 🤔 The Question | A *why* question: what didn't add up or surprised me |
 | 🧵 Where the Thread Led | Following the question out into history, people and other fields |
 | 🔗 Bonds | Links to other notes, each with "connects because ___" |
-| 💭 Reflection: {subtitle} | My own raw thinking, first person |
+| 💭 Takeaway: {subtitle} | What I felt, what stayed, in my own words. Always present, in every note |
+| 🪞 Reflection | Optional: longer raw thinking, when there is more to say |
 | 🕸 Meets this note | Automatic: other notes sharing an era, person, place, thread, cause, effect, contested resource or concept |
+
+**Nuggets** are the short version: one small fact picked up by chance (`resources/templates/nugget.md`, `stage: nugget`). Only two sections, 📥 Main input (1–3 lines) and 💭 Takeaway. A nugget grows into a full note when it bonds with 2+ subjects.
 
 ### How notes connect
 The full linking algorithm is in [[LINKING]]. In short:
