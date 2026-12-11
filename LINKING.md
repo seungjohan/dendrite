@@ -236,6 +236,14 @@ read-only. `resources/skills/knowledge-wiki-bond-review/SKILL.md` defines the
 review steps; it deliberately does not add facts, fill missing fields, or turn
 a candidate into a bond automatically.
 
+The engine also preserves conflicting chain claims: when notes say the same
+directed step both raises and lowers an outcome, it excludes that step from
+inferred paths and reports both sets of source notes for review. Storylines
+show the recorded evidence for each adjacent pair, so a reader can inspect
+the weakest or disputed links. This does not decide which source is correct.
+The storyline search selects the strongest eligible cross-subject path rather
+than discarding the result when the strongest overall path is single-subject.
+
 Tests: `cd scripts && python3 -m unittest` (the core's parity with Constellate, and this vault's
 rules).
 

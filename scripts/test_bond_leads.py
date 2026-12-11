@@ -90,6 +90,22 @@ class BondLeads(unittest.TestCase):
         l = self.pair("Optics - Glass", "Astronomy - Telescopes")
         self.assertIn("feeds", l.kinds)
 
+    def test_conflicting_chain_steps_are_reported_and_not_walked(self):
+        from copy import deepcopy
+        notes = deepcopy(self.notes)
+        conflict = next(n for n in notes if n.name == "Sport - Swimming")
+        conflict.chain = [("glass", "lens making", -1)]
+        conflicts = bl.chain_conflicts(notes)
+        self.assertEqual(conflicts, [("glass", "lens making", ["Optics - Glass"], ["Sport - Swimming"])])
+        web = bl.web_of(notes)
+        self.assertNotIn("lens making", web.reaches["Optics - Glass"][0])
+        self.assertIn(("glass", "lens making", 1), next(n for n in notes if n.name == "Optics - Glass").chain)
+
+    def test_storyline_report_explains_each_step(self):
+        report = bl.report(self.vault, today=date(2026, 10, 5))
+        self.assertIn("## Storyline", report)
+        self.assertIn("feeds: Math - Calculus", report)
+
     def test_same_subject_ranks_below_a_bridge(self):
         self.assertLess(self.pair("Sport - Running", "Sport - Swimming").score,
                         self.pair("Games - Nintendo", "Sport - Running").score)
@@ -114,6 +130,18 @@ class BondLeads(unittest.TestCase):
         self.assertLess(order.index("Physics - Lenses"), order.index("Math - Calculus"))
         chains = [c for c, _ in bl.storylines(self.notes)]
         self.assertTrue(any(c[-1] == "History - Clockmakers" and "Math - Calculus" in c for c in chains), chains)
+
+    def test_storyline_finds_cross_subject_path_when_same_subject_path_is_stronger(self):
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        notes = [SimpleNamespace(name=name, subject=subject, when=bl.fl.when(year)) for name, subject, year in
+                 [("a", "math", 1000), ("b", "math", 1100), ("c", "math", 1200), ("d", "music", 1201)]]
+        weights = {("a", "b"): 5, ("b", "c"): 5, ("b", "d"): 2}
+        def meeting(a, b, *_):
+            value = weights.get((a.name, b.name), 0)
+            return SimpleNamespace(reason=bool(value), score=value)
+        with patch.object(bl, "web_of"), patch.object(bl, "study_vectors"), patch.object(bl, "meet", side_effect=meeting):
+            self.assertEqual(bl.storylines(notes, steps=3), [(["a", "b", "d"], 2)])
 
     def test_studied_a_year_ago_this_week(self):
         hits = bl.studied_ago(self.notes, date(2026, 10, 7))

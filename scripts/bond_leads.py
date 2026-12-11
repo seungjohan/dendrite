@@ -224,8 +224,24 @@ def flow_of(n: Note, names: dict[str, str]) -> dict:
 def web_of(notes: list[Note]) -> fl.Web:
     names = names_of(notes)
     limited = {names[key(v)] for n in notes for v in n.fields["competes_for"]}
-    return fl.Web({n.name: flow_of(n, names) for n in notes}, limited=limited,
+    flows = {n.name: flow_of(n, names) for n in notes}
+    # A disputed step is evidence to investigate, not an edge to propagate.
+    disputed = {(key(a), key(b)) for a, b, _, _ in chain_conflicts(notes)}
+    for flow in flows.values():
+        flow["chain"] = [edge for edge in flow["chain"] if (key(edge[0]), key(edge[1])) not in disputed]
+    return fl.Web(flows, limited=limited,
                   when={n.name: n.when for n in notes if n.when})
+
+
+def chain_conflicts(notes: list[Note]) -> list[tuple[str, str, list[str], list[str]]]:
+    """Opposite signed assertions, with the notes that actually assert each side."""
+    names = names_of(notes)
+    claims: dict[tuple[str, str], dict[int, set[str]]] = defaultdict(lambda: defaultdict(set))
+    for note in notes:
+        for a, b, sign in note.chain:
+            claims[key(a), key(b)][sign].add(note.name)
+    return [(names[a], names[b], sorted(sides[1]), sorted(sides[-1]))
+            for (a, b), sides in sorted(claims.items()) if sides[1] and sides[-1]]
 
 
 # ── meeting ─────────────────────────────────────────────────────────────────
@@ -346,9 +362,33 @@ def storylines(notes: list[Note], steps: int = 5) -> list[tuple[list[str], float
             lead = meet(a, b, web, study)
             if lead.reason:
                 weight[a.name, b.name] = lead.score
-    chain, weak = fl.storyline([n.name for n in dated], weight, steps=steps)
-    subject = {n.name: n.subject for n in notes}
-    return [(chain, weak)] if len(chain) >= 3 and len({subject[c] for c in chain}) >= 2 else []
+    # Keep the starting subject in the state: the strongest overall path can
+    # be single-subject, hiding a slightly weaker cross-subject path.
+    # Each state stores (weakest edge, path); ties are deterministic.
+    states: list[dict[tuple[int, str, bool], tuple[float, list[str]]]] = []
+    for j, b in enumerate(dated):
+        current = {(1, b.subject, False): (float("inf"), [b.name])}
+        for i, a in enumerate(dated[:j]):
+            edge = weight.get((a.name, b.name))
+            if edge is None:
+                continue
+            for (length, first, crossed), (weak, path) in states[i].items():
+                if length >= steps:
+                    continue
+                state = (length + 1, first, crossed or b.subject != first)
+                candidate = (min(weak, edge), path + [b.name])
+                previous = current.get(state)
+                if previous is None or candidate[0] > previous[0] or (candidate[0] == previous[0] and candidate[1] < previous[1]):
+                    current[state] = candidate
+        states.append(current)
+    candidates = [(length, weak, path) for state in states for (length, _, crossed), (weak, path) in state.items()
+                  if crossed and length >= 3]
+    if not candidates:
+        return []
+    length = max(c[0] for c in candidates)
+    weak = max(c[1] for c in candidates if c[0] == length)
+    path = min(c[2] for c in candidates if c[0] == length and c[1] == weak)
+    return [(path, weak)]
 
 
 def studied_ago(notes: list[Note], today: date, slack: int = 3) -> list[tuple[str, Note]]:
@@ -455,6 +495,19 @@ def report(vault: Path, top: int = 20, today: date | None = None) -> str:
     for chain, weak in storylines(notes):
         lines += ["## Storyline", f"Each note a reason to the next, in historical order; weakest link {weak:.2f}.", "",
                   " → ".join(f"[[{c}]]" for c in chain), ""]
+        lookup = {n.name: n for n in notes}
+        web, study = web_of(notes), study_vectors(notes)
+        for a, b in zip(chain, chain[1:]):
+            step = meet(lookup[a], lookup[b], web, study)
+            lines += [f"- [[{a}]] → [[{b}]]: " + "; ".join(step.because)]
+        lines.append("")
+    conflicts = chain_conflicts(notes)
+    if conflicts:
+        lines += ["## Conflicting chain steps", "Excluded from inferred paths until reviewed; claims remain in their source notes.", ""]
+        for a, b, raises, lowers in conflicts:
+            lines.append(f"- [[{a}]] → [[{b}]]: raises in " + ", ".join(f"[[{n}]]" for n in raises)
+                         + "; lowers in " + ", ".join(f"[[{n}]]" for n in lowers))
+        lines.append("")
     story = one_story(notes)
     if story:
         lines += ["## Secretly one story", f"Names in {STORY_SUBJECTS}+ subjects: each deserves a node page.", ""]
