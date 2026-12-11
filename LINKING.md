@@ -226,6 +226,16 @@ them together a lead flagged *context only*. A lead inside one subject counts ha
 Also in the report: bonds by kind and finder, names in 3+ subjects (node pages to make),
 spellings to merge, open questions a note may touch. It prints and never writes a note.
 
+### A faster review queue for a larger pass
+
+`python3 scripts/bond_leads.py --review` adapts the useful sequence from the
+knowledge-wiki quickstart: **extract** candidate links from the vault's
+existing evidence, **resolve** each by reading the two source notes, then
+**organize** only the bonds that survive the quality bar. The command is still
+read-only. `resources/skills/knowledge-wiki-bond-review/SKILL.md` defines the
+review steps; it deliberately does not add facts, fill missing fields, or turn
+a candidate into a bond automatically.
+
 Tests: `cd scripts && python3 -m unittest` (the core's parity with Constellate, and this vault's
 rules).
 

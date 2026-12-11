@@ -154,6 +154,14 @@ class BondLeads(unittest.TestCase):
         self.assertEqual(bl.report(self.vault, today=date(2026, 10, 5)), bl.report(self.vault, today=date(2026, 10, 5)))
         self.assertEqual(before, {p: p.read_text() for p in (self.vault / "notes").glob("*.md")})
 
+    def test_review_queue_is_read_only_and_marks_context_leads(self):
+        before = {p: p.read_text() for p in (self.vault / "notes").glob("*.md")}
+        queue = bl.review_queue(self.vault, today=date(2026, 10, 5))
+        self.assertIn("# Bond review queue", queue)
+        self.assertIn("context lead — mechanism missing", queue)
+        self.assertIn("## 3. Organize accepted bonds", queue)
+        self.assertEqual(before, {p: p.read_text() for p in (self.vault / "notes").glob("*.md")})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -133,6 +133,10 @@ Start from the index's **⏳ Waiting for a Bond Pass** table (`bonded` blank) pl
 6b. **Refresh the links in the pages:** `python3 scripts/bond_leads.py --write` rewrites every note's *🧭 Linked by the algorithm* block (between `%% AUTO-LINKS %%` markers). Do the same right after filing any new note, so it is linked the moment it exists. Never hand-edit inside the markers.
 7. **Report back briefly:** new bonds, and any era, person, thread, cause, contested resource or concept that now pulls in **3+ subjects**. Those are the "secretly one story" moments; suggest a node page for each (`resources/templates/node.md`, LINKING.md §2). Suggest, don't restructure unasked.
 
+### Knowledge-wiki bond review (optional, for a larger pass)
+
+Use `resources/skills/knowledge-wiki-bond-review/SKILL.md` when a pass has enough candidates that reviewing the report one by one becomes slow. It adapts the referenced knowledge-wiki pattern locally: **extract** candidates with `python3 scripts/bond_leads.py --review`; **resolve** their evidence against the two source notes; then **organize** only bonds the user accepts. It is a review workflow, not an automatic writer: it never changes notes, fields or logs without the normal explicit confirmation.
+
 ## 🗓 Monthly look-back (when asked)
 
 Summarize from the logs: which subjects were studied ([[Study log]]), which hubs gained the most cross-subject notes, the most surprising bond of the month, and questions still `open` in [[Question log]].

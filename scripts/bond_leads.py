@@ -35,6 +35,7 @@ Dendrite lives in Obsidian, so its links have to live in the pages (N315):
 a lead becomes a bond only when the bond pass can finish "connects because ___".
 
     python3 scripts/bond_leads.py [--vault PATH] [--top 20] [--today YYYY-MM-DD]
+    python3 scripts/bond_leads.py --review  # staged queue for a bond pass
     python3 scripts/bond_leads.py --write    # each note's links into its page (AUTO-LINKS)
 
 --write is the one thing it writes: each note's top links, between
@@ -472,6 +473,52 @@ def report(vault: Path, top: int = 20, today: date | None = None) -> str:
     return "\n".join(lines)
 
 
+def review_queue(vault: Path, top: int = 20, today: date | None = None) -> str:
+    """A provenance-first queue for the human part of a bond pass.
+
+    This adapts the useful shape of a knowledge-wiki workflow locally:
+    extraction is `leads`, resolution is a deliberate read of the two notes,
+    and organization happens only after the user accepts a typed bond.  It
+    deliberately makes no edits and does not invent missing context.
+    """
+    notes = load(vault)
+    new, _ = leads(notes)
+    subject = {n.name: n.subject for n in notes}
+    lines = [
+        f"# Bond review queue — {len(notes)} notes",
+        "",
+        "*Extracted candidates only. Resolve by reading both notes; write a bond only when the notes themselves support a specific `connects because ___` mechanism.*",
+        "",
+        "## 1. Extracted candidates",
+        "",
+    ]
+    if not new:
+        lines.append("- none")
+    for number, lead in enumerate(new[:top], 1):
+        status = "ready to resolve" if lead.reason else "context lead — mechanism missing"
+        lines += [
+            f"### {number}. [[{lead.a}]] ⇄ [[{lead.b}]] — {status}",
+            f"Subjects: {subject[lead.a]} · {subject[lead.b]} · score {lead.score:.2f}",
+            "Evidence recorded by the vault:",
+            *[f"- {reason}" for reason in lead.because],
+            "",
+        ]
+    lines += [
+        "## 2. Resolve each candidate",
+        "",
+        "- Read the two notes in full. The candidate evidence points to where to look; it is not the bond's wording.",
+        "- Keep a candidate only when its exact mechanism is stated or directly supported by both notes. A shared era, place, person, or keyword alone stays a lead.",
+        "- If the evidence conflicts or one side is absent, leave the candidate unresolved. Do not repair the note or research beyond the study material during this pass.",
+        "",
+        "## 3. Organize accepted bonds",
+        "",
+        "- Write the same typed bond on both notes: `- [[other note]] · {kind}: connects because {specific mechanism} (found by: bond pass)`.",
+        "- Then update Question and Connection logs only if the accepted study actually answers or connects to an open question.",
+        "- Set `bonded:` only after all candidates for that note were checked; run `python3 scripts/bond_leads.py --write` last to refresh the generated lead blocks.",
+    ]
+    return "\n".join(lines)
+
+
 BLOCK = ("%% AUTO-LINKS %%", "%% /AUTO-LINKS %%")
 PER_NOTE = 5
 
@@ -521,6 +568,9 @@ def main(argv: list[str]) -> None:
     today = date.fromisoformat(argv[argv.index("--today") + 1]) if "--today" in argv else None
     if "--write" in argv:
         print(f"links written into {write_links(vault)} notes")
+        return
+    if "--review" in argv:
+        print(review_queue(vault, top, today))
         return
     print(report(vault, top, today))
 
